@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var settings: SettingsStore
 
     /// Auswahl für Tageslimits (Minuten, 0 = aus).
@@ -77,6 +78,12 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Einstellungen")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
         }
     }
 }

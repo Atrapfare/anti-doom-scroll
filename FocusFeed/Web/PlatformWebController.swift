@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import ObjectiveC
 
 /// Besitzt die WKWebView einer Plattform und implementiert Navigation, Blockierung,
 /// JS↔Swift-Kommunikation, Pull-to-Refresh und JS-Dialoge.
@@ -11,6 +12,10 @@ final class PlatformWebController: NSObject, ObservableObject {
 
     @Published private(set) var isLoading = false
     @Published private(set) var canGoBack = false
+    /// Hintergrundfarbe der Seite (für Statusleiste/Home-Indikator-Bereich).
+    @Published private(set) var pageColor: UIColor = .systemBackground
+    /// true, sobald die erste Seite sichtbar ist (bis dahin nativer Ladebildschirm).
+    @Published private(set) var hasContent = false
 
     private var settings: FilterSettings
     private let appState: AppState
@@ -50,6 +55,17 @@ final class PlatformWebController: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
 
+        // App-Gefühl: kein weißes Aufblitzen, keine Scrollbalken, kein Zoomen,
+        // keine „‹ › Fertig“-Leiste über der Tastatur.
+        webView.isOpaque = false
+        webView.backgroundColor = .systemBackground
+        webView.scrollView.backgroundColor = .systemBackground
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
+        webView.scrollView.bouncesZoom = false
+        webView.scrollView.keyboardDismissMode = .interactive
+        webView.hideInputAccessoryView()
+
         refreshControl.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
         webView.scrollView.refreshControl = refreshControl
 
@@ -57,10 +73,26 @@ final class PlatformWebController: NSObject, ObservableObject {
             let loading = webView.isLoading
             Task { @MainActor in self?.isLoading = loading }
         })
+        observations.append(webView.observe(\.themeColor, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.updatePageColor() }
+        })
+        observations.append(webView.observe(\.underPageBackgroundColor, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.updatePageColor() }
+        })
         observations.append(webView.observe(\.canGoBack, options: [.new]) { [weak self] webView, _ in
             let canGoBack = webView.canGoBack
             Task { @MainActor in self?.canGoBack = canGoBack }
         })
+    }
+
+    private func updatePageColor() {
+        let color = webView.themeColor ?? webView.underPageBackgroundColor ?? .systemBackground
+        if color != pageColor { pageColor = color }
+    }
+
+    private func revealContent() {
+        guard !hasContent else { return }
+        hasContent = true
     }
 
     // MARK: - Laden
@@ -74,6 +106,11 @@ final class PlatformWebController: NSObject, ObservableObject {
         Task {
             await installDefaultCookies()
             loadStartPage()
+        }
+        // Spätestens nach 8 s die WebView zeigen, auch wenn das Laden hängt.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            self?.revealContent()
         }
     }
 
@@ -209,6 +246,10 @@ final class PlatformWebController: NSObject, ObservableObject {
                 )
             }
             debug.update(platform: module.id, rules: rules, url: dict["url"] as? String)
+        case "ready":
+            // Seite zeigt sichtbaren Inhalt → Ladebildschirm ausblenden.
+            updatePageColor()
+            revealContent()
         case "log":
             debug.log(platform: module.id, dict["message"] as? String ?? "")
         default:
@@ -274,7 +315,15 @@ extension PlatformWebController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         refreshControl.endRefreshing()
+        updatePageColor()
+        // Normalerweise meldet das Seiten-Skript „ready“; das hier ist nur die Absicherung.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.revealContent()
+        }
     }
+
+
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         refreshControl.endRefreshing()
@@ -365,6 +414,29 @@ extension PlatformWebController: WKUIDelegate {
             guard let presenter = presentingViewController else { continuation.resume(returning: nil); return }
             presenter.present(alert, animated: true)
         }
+    }
+}
+
+// MARK: - Tastatur ohne Formular-Leiste
+
+extension WKWebView {
+    /// Entfernt die „‹ › Fertig“-Leiste, die WebKit über der Tastatur einblendet: Die interne
+    /// Content-View bekommt eine Unterklasse, deren inputAccessoryView nil liefert.
+    func hideInputAccessoryView() {
+        guard let contentView = scrollView.subviews.first(where: {
+            String(describing: type(of: $0)).hasPrefix("WKContent")
+        }), let baseClass = object_getClass(contentView) else { return }
+
+        let subclassName = "\(NSStringFromClass(baseClass))_FocusFeedNoAccessory"
+        var subclass: AnyClass? = NSClassFromString(subclassName)
+        if subclass == nil, let newClass = objc_allocateClassPair(baseClass, subclassName, 0) {
+            let block: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
+            let selector = #selector(getter: UIResponder.inputAccessoryView)
+            class_addMethod(newClass, selector, imp_implementationWithBlock(block), "@@:")
+            objc_registerClassPair(newClass)
+            subclass = newClass
+        }
+        if let subclass { object_setClass(contentView, subclass) }
     }
 }
 

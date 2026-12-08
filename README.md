@@ -55,10 +55,17 @@ DMs, Profile, eigene Posts, Kommentare, Account-Suche, Abos.
 
 ### Allgemein
 
-- **Tageslimit pro Plattform** (Default 30 Min.) mit Session-Timer in der Leiste über der WebView.
+- **Vollbild wie eine native App**: keine eigenen Leisten, nur Instagram bzw. YouTube mit deren
+  Navigation. Ein kleiner schwebender Knopf am Rand zeigt die restlichen Minuten (mit Ring) und lässt
+  sich an den linken oder rechten Rand ziehen. Antippen öffnet ein Menü: Zeit heute, Plattform
+  wechseln, Startseite, Neu laden, Statistik, Einstellungen.
+- **Kein Website-Gefühl**: kein Zoomen, kein grauer Tipp-Blitz, kein Text-Markieren und kein
+  Long-Press-Menü (außer in Eingabefeldern), keine Scrollbalken, keine „‹ › Fertig“-Leiste über der
+  Tastatur, nativer Ladebildschirm statt weißer Fläche (`focusfeed-native.js`).
+- **Tageslimit pro Plattform** (Default 30 Min.) mit Session-Timer im Menü.
   Ist das Limit erreicht, erscheint ein Sperrbildschirm bis Mitternacht. Die Zeit läuft nur, solange
-  der Tab sichtbar und die App im Vordergrund ist.
-- **Statistik** (Tab „Statistik“): heute, letzte 7 Tage als Diagramm, Durchschnitt. Nur lokal, 90 Tage.
+  die Plattform sichtbar und die App im Vordergrund ist.
+- **Statistik** (über das Menü): heute, letzte 7 Tage als Diagramm, Durchschnitt. Nur lokal, 90 Tage.
 - **Hard Mode**: Wer Einstellungen **lockern** will (Filter aus, Limit hoch, Modus lockerer,
   Hard Mode aus …), muss 60 Sekunden warten und dann einen Satz abtippen. Einfügen funktioniert
   nicht, und wer die App verlässt, startet die Wartezeit neu. **Verschärfen geht immer sofort.**
@@ -68,8 +75,8 @@ DMs, Profile, eigene Posts, Kommentare, Account-Suche, Abos.
   Externe Links öffnen in Safari.
 - **Uploads** (Foto-Picker, Kamera, Videos) funktionieren über die normalen Upload-Dialoge.
 - **URL-Scheme** `focusfeed://`:
-  - `focusfeed://instagram`, `focusfeed://youtube`: Tab öffnen
-  - `focusfeed://instagram/direct/inbox/`: Tab öffnen und Pfad laden (wenn erlaubt)
+  - `focusfeed://instagram`, `focusfeed://youtube`: Plattform öffnen
+  - `focusfeed://instagram/direct/inbox/`: Plattform öffnen und Pfad laden (wenn erlaubt)
   - `focusfeed://settings`, `focusfeed://stats`
 
 Einstellungen werden **live** in die WebViews übertragen, ohne Neuladen.
@@ -292,7 +299,7 @@ scripts/
   xcode-annotate.sh             Fehler als GitHub-Annotationen ausgeben
 .github/workflows/build.yml     CI: Tests + .ipa als Artifact
 FocusFeed/
-  App/                          App-Einstieg, Tab-Bar, globaler Zustand, Deep Links
+  App/                          App-Einstieg, Vollbild-Layout + Sheets, globaler Zustand, Deep Links
   Core/
     PlatformModule.swift        Protokoll für Plattformen + URL-Regeln + Registry
     URLBlocker.swift            reine, testbare Blocklogik + Navigations-Klassifizierung + Deep Links
@@ -307,9 +314,10 @@ FocusFeed/
     PlatformWebController.swift WKWebView + Navigation-/UI-Delegate + Script-Message-Handler
     WebScripts.swift            Config für JS, WKUserScripts (documentStart/documentEnd)
     WebViewStore.swift          eine langlebige WebView pro Plattform
-    PlatformScreen.swift        Tab-Inhalt: Timer-Leiste, WebView, Sperrbildschirm
+    PlatformScreen.swift        Vollbild-WebView, Timer-Knopf, Menü, Sperrbildschirm
   WebScripts/
     focusfeed-core.js           Filter-Engine
+    focusfeed-native.js         natives App-Gefühl (Zoom, Tipp-Blitz, Markieren, Ladezustand)
     instagram.selectors.js      Instagram-Selektoren
     youtube.selectors.js        YouTube-Selektoren
   Usage/                        Nutzungszeit, Statistik
@@ -353,7 +361,7 @@ Beispiel Reddit:
 6. Tests ergänzen. `SelectorFilesTests` prüft automatisch, dass alle Regel-IDs in der
    Selektor-Datei stehen.
 
-Tab-Bar, Timer, Statistik, Tageslimit und Debug-Bereich übernehmen neue Plattformen automatisch.
+Menü, Timer, Statistik, Tageslimit und Debug-Bereich übernehmen neue Plattformen automatisch.
 
 ---
 

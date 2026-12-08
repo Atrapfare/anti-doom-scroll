@@ -68,6 +68,12 @@ enum WebScripts {
     @MainActor
     static func install(into controller: WKUserContentController, module: PlatformModule, settings: FilterSettings) {
         controller.removeAllUserScripts()
+        // Natives App-Gefühl (kein Zoom, kein Tipp-Blitz, kein Markieren) für jede Plattform.
+        controller.addUserScript(WKUserScript(
+            source: resource("focusfeed-native"),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
         controller.addUserScript(WKUserScript(
             source: documentStartSource(module: module, settings: settings),
             injectionTime: .atDocumentStart,

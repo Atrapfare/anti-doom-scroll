@@ -4,6 +4,7 @@ import SwiftUI
 /// Lokale Nutzungsstatistik: heute, letzte 7 Tage, Durchschnitt.
 struct StatsView: View {
     @EnvironmentObject private var usage: UsageTracker
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var settings: SettingsStore
 
     private struct Bar: Identifiable {
@@ -88,6 +89,12 @@ struct StatsView: View {
                 }
             }
             .navigationTitle("Statistik")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
         }
     }
 }
