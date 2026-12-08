@@ -1,0 +1,95 @@
+# XcodeGen-Projektbeschreibung für FocusFeed.
+# Projekt erzeugen:  xcodegen generate
+# Das .xcodeproj wird NICHT eingecheckt, diese Datei ist die einzige Quelle.
+name: FocusFeed
+
+options:
+  bundleIdPrefix: com.atrapfare
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Kein Team: SideStore signiert beim Installieren mit deiner kostenlosen Apple-ID.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  FocusFeed:
+    type: application
+    platform: iOS
+    sources:
+      - path: FocusFeed
+        excludes:
+          - "WebScripts/**"
+      # Die JS-Dateien (Filter-Engine + Selektoren) werden als Ressourcen ins Bundle kopiert.
+      - path: FocusFeed/WebScripts
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.atrapfare.focusfeed
+        PRODUCT_NAME: FocusFeed
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+    info:
+      path: FocusFeed/Info.plist
+      properties:
+        CFBundleDisplayName: FocusFeed
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Eigenes URL-Scheme: focusfeed://instagram, focusfeed://youtube, focusfeed://settings …
+        CFBundleURLTypes:
+          - CFBundleURLName: com.atrapfare.focusfeed
+            CFBundleURLSchemes:
+              - focusfeed
+        # Uploads (Foto-Picker, Kamera, Videos) in den Web-Apps
+        NSCameraUsageDescription: FocusFeed braucht die Kamera, damit du in Instagram oder YouTube Fotos und Videos aufnehmen und hochladen kannst.
+        NSMicrophoneUsageDescription: FocusFeed braucht das Mikrofon für Videoaufnahmen und Sprachnachrichten in den Web-Apps.
+        NSPhotoLibraryUsageDescription: FocusFeed braucht Zugriff auf deine Fotos, damit du Bilder und Videos hochladen kannst.
+        NSPhotoLibraryAddUsageDescription: FocusFeed möchte Fotos in deiner Mediathek speichern, wenn du das in der Web-App auslöst.
+
+  FocusFeedTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: FocusFeedTests
+    dependencies:
+      - target: FocusFeed
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.atrapfare.focusfeed.tests
+
+schemes:
+  FocusFeed:
+    build:
+      targets:
+        FocusFeed: all
+        FocusFeedTests: [test]
+    test:
+      config: Debug
+      targets:
+        - FocusFeedTests
+    archive:
+      config: Release

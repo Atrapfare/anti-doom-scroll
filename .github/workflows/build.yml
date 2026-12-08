@@ -1,0 +1,40 @@
+# Baut FocusFeed auf einem macOS-Runner, führt die Unit-Tests im Simulator aus
+# und lädt die unsignierte .ipa als Artifact hoch (Actions → Run → Artifacts).
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode-Version anzeigen
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Unit-Tests (iOS-Simulator)
+        run: ./scripts/test.sh
+
+      - name: Unsignierte .ipa bauen
+        run: ./scripts/build-ipa.sh
+
+      - name: .ipa hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusFeed-ipa
+          path: build/FocusFeed.ipa
+          if-no-files-found: error

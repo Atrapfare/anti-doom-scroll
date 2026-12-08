@@ -1,0 +1,14 @@
+# Von XcodeGen erzeugt – nie committen, immer per `xcodegen generate` neu bauen
+*.xcodeproj
+FocusFeed/Info.plist
+
+# Build-Ausgaben
+build/
+DerivedData/
+*.ipa
+*.xcarchive
+
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
