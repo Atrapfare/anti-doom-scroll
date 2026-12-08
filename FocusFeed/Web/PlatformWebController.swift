@@ -323,8 +323,8 @@ extension PlatformWebController: WKUIDelegate {
     /// Kamera/Mikrofon (z. B. Videoaufnahme): iOS fragt den Nutzer.
     func webView(
         _ webView: WKWebView,
-        requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-        initiatedByFrame frame: WKFrameInfo,
+        decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+        initiatedBy frame: WKFrameInfo,
         type: WKMediaCaptureType
     ) async -> WKPermissionDecision {
         .prompt

@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Xcode-Version anzeigen
         run: |
@@ -33,7 +33,7 @@ jobs:
         run: ./scripts/build-ipa.sh
 
       - name: .ipa hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: FocusFeed-ipa
           path: build/FocusFeed.ipa
