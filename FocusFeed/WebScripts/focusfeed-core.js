@@ -136,8 +136,11 @@
     if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) { lastMediaEnded = Date.now(); }
   }, true);
 
+  // Nur echte Eingaben zählen (isTrusted), nicht die Klicks der Engine selbst (action: 'click').
   ['touchend', 'click', 'keydown'].forEach(function (type) {
-    document.addEventListener(type, function () { lastUserGesture = Date.now(); }, true);
+    document.addEventListener(type, function (event) {
+      if (event.isTrusted) { lastUserGesture = Date.now(); }
+    }, true);
   });
 
   function autoplayGuardHit(urlString) {
@@ -155,21 +158,23 @@
   // Navigations-Hooks (SPA)
   // ---------------------------------------------------------------------------
 
-  function shouldBlockNavigation(url) {
+  function shouldBlockNavigation(url, isReplace) {
     if (url === undefined || url === null || url === '') { return false; }
     var hit = checkURL(url) || autoplayGuardHit(url);
-    if (hit) {
-      reportBlocked(hit, url);
-      return true;
-    }
-    return false;
+    if (!hit) { return false; }
+    // replaceState auf ein Umleitungs-Ziel (z. B. Seite entfernt ?variant=following aus der URL):
+    // still verhindern statt neu zu laden, sonst droht eine Endlosschleife.
+    if (isReplace && hit.redirect) { return true; }
+    reportBlocked(hit, url);
+    return true;
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {
     var original = history[name];
     if (typeof original !== 'function') { return; }
+    var isReplace = name === 'replaceState';
     history[name] = function (state, title, url) {
-      if (shouldBlockNavigation(url)) { return undefined; }
+      if (shouldBlockNavigation(url, isReplace)) { return undefined; }
       var result = original.apply(this, arguments);
       onLocationMaybeChanged();
       return result;
